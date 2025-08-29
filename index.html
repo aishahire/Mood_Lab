@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sunny & Lexi’s Mood Lab — Learn Sentiment Analysis</title>
+  <meta name="description" content="A playful, story-driven web app that teaches 6th graders the basics of sentiment analysis through a lexicon demo, a mini learning model, quizzes, and a playground."/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🤖</text></svg>">
+  <!-- Tailwind CSS via CDN (ok for quick deploys / prototypes) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Cute speech bubble styles */
+    .bubble { position: relative; border-radius: 18px; padding: 14px 16px; }
+    .bubble::after { content: ""; position: absolute; width: 0; height: 0; border: 10px solid transparent; }
+    .bubble-left::after { left: -6px; top: 16px; border-right-color: rgba(0,0,0,0.1); }
+    .bubble-right::after { right: -6px; top: 16px; border-left-color: rgba(0,0,0,0.1); }
+    .token { border-radius: 9999px; padding: 4px 10px; line-height: 1; display: inline-flex; align-items: center; gap: 6px; }
+    .token-pos { background: #e6f9ee; border: 1px solid #b9efd1; }
+    .token-neg { background: #ffefef; border: 1px solid #ffc9c9; }
+    .token-neu { background: #eef2ff; border: 1px solid #c7d2fe; }
+    .tag { font-size: 0.65rem; opacity: 0.8; }
+    .badge { display:inline-flex; align-items:center; gap:8px; border-radius: 9999px; padding: 6px 10px; font-weight:600; }
+    .grad-bar { height: 14px; border-radius: 9999px; background: linear-gradient(90deg,#ef4444,#f59e0b,#22c55e); }
+    .grad-thumb { height: 20px; width: 20px; border-radius: 9999px; background: white; box-shadow: 0 6px 18px rgba(0,0,0,0.15); transform: translateY(-3px); }
+    .pill { border-radius: 9999px; }
+    details > summary { cursor: pointer; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-sky-50 to-rose-50 text-slate-900">
+  <header class="sticky top-0 z-50 backdrop-blur bg-white/70 border-b border-slate-200/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="text-2xl">🤖</div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Sunny & Lexi’s Mood Lab</h1>
+          <p class="text-xs opacity-70 -mt-1">Learn Sentiment Analysis the fun way!</p>
+        </div>
+      </div>
+      <nav class="hidden sm:flex gap-2 text-sm">
+        <a href="#story" class="pill px-3 py-1.5 hover:bg-slate-100">Story</a>
+        <a href="#lexicon" class="pill px-3 py-1.5 hover:bg-slate-100">Try It</a>
+        <a href="#learn" class="pill px-3 py-1.5 hover:bg-slate-100">Build</a>
+        <a href="#quiz" class="pill px-3 py-1.5 hover:bg-slate-100">Quiz</a>
+        <a href="#play" class="pill px-3 py-1.5 hover:bg-slate-100">Playground</a>
+      </nav>
+      <button id="startBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-2xl text-sm">Start ▶</button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <div class="grid md:grid-cols-2 gap-8 items-center">
+      <div>
+        <h2 class="text-3xl sm:text-4xl font-black leading-tight">Teach a robot to read feelings in text 📖💬</h2>
+        <p class="mt-4 text-slate-700 text-lg">We’ll meet <span class="font-bold">Sunny</span> the friendly robot and <span class="font-bold">Lexi</span> the dictionary fairy. You’ll see how computers guess if words feel <span class="text-green-600 font-bold">positive</span>, <span class="text-red-600 font-bold">negative</span>, or <span class="text-indigo-600 font-bold">neutral</span> — then you’ll train your own mini‑model!</p>
+        <div class="mt-6 flex flex-wrap gap-2">
+          <span class="badge bg-emerald-100 text-emerald-800">Story based</span>
+          <span class="badge bg-sky-100 text-sky-800">Hands‑on</span>
+          <span class="badge bg-violet-100 text-violet-800">Kid friendly</span>
+        </div>
+        <div class="mt-8 flex gap-3">
+          <a href="#story" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-2xl font-semibold">Jump to Story</a>
+          <a href="#lexicon" class="px-5 py-3 rounded-2xl font-semibold border">Try a Sentence</a>
+        </div>
+      </div>
+      <div class="relative">
+        <div class="bg-white rounded-3xl shadow-xl p-5 border border-slate-200">
+          <div class="flex items-center gap-4">
+            <div class="text-6xl">🤖</div>
+            <div class="bubble bubble-left bg-white/60 border border-slate-200">Hi! I’m <b>Sunny</b>. Can you help me feel the mood of messages?</div>
+          </div>
+          <div class="mt-4 flex items-center gap-4 justify-end">
+            <div class="bubble bubble-right bg-white/60 border border-slate-200">I’m <b>Lexi</b> 🧚. I’ll share word clues like <i>great</i> or <i>awful</i>!</div>
+            <div class="text-6xl">🧚‍♀️</div>
+          </div>
+          <div class="mt-4 flex items-center gap-4">
+            <div class="text-6xl">👾</div>
+            <div class="bubble bubble-left bg-white/60 border border-slate-200">Grr! I’m <b>Moody</b>. I mix tricky words to confuse Sunny!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORY -->
+  <section id="story" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <h3 class="text-2xl sm:text-3xl font-black">1) The Story</h3>
+    <p class="mt-2 text-slate-700">Sunny reads messages. Lexi whispers word clues. Together, they guess the <b>sentiment</b> — the feeling of the text. But Moody throws tricky sentences with mixed feelings. Can you help Sunny?</p>
+
+    <div class="mt-6 grid md:grid-cols-3 gap-4">
+      <article class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <h4 class="font-extrabold">Scene 1 — Clues</h4>
+        <p class="mt-2">Some words feel happy (like <i>great</i>), some feel sad (like <i>awful</i>). That’s a <b>lexicon</b> — a word list with scores.</p>
+        <div class="mt-3 text-4xl">🧚‍♀️ ➕ 📖</div>
+      </article>
+      <article class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <h4 class="font-extrabold">Scene 2 — Practice</h4>
+        <p class="mt-2">We split a sentence into words, add their scores, and decide: <span class="text-green-600 font-bold">positive</span>, <span class="text-red-600 font-bold">negative</span>, or <span class="text-indigo-600 font-bold">neutral</span>.</p>
+        <div class="mt-3 text-4xl">🧠 ➗ ➕</div>
+      </article>
+      <article class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <h4 class="font-extrabold">Scene 3 — Learn</h4>
+        <p class="mt-2">You can also <b>teach</b> a model with examples. It learns word patterns using simple math (Naïve Bayes).</p>
+        <div class="mt-3 text-4xl">👩🏻‍🏫 ➡️ 🤖</div>
+      </article>
+    </div>
+
+    <details class="mt-4 bg-white/70 border border-slate-200 rounded-2xl p-4">
+      <summary class="font-semibold">How does the computer decide?</summary>
+      <p class="mt-2 text-sm text-slate-700">Lexicon way: score = sum of word scores. Learned way (Naïve Bayes): it counts word appearances in each feeling (positive/negative/neutral) and uses probability to guess the best class for a new sentence. We add a tiny <i>Laplace smoothing</i> so unknown words don’t break the math.</p>
+    </details>
+  </section>
+
+  <!-- LEXICON DEMO -->
+  <section id="lexicon" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <h3 class="text-2xl sm:text-3xl font-black">2) Try It — Lexicon Method</h3>
+    <p class="mt-2 text-slate-700">Type a sentence. We’ll color each token and show the overall mood.</p>
+
+    <div class="mt-4 bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+      <div class="flex flex-col gap-3">
+        <textarea id="lexInput" class="w-full p-3 rounded-xl border" rows="3" placeholder="e.g., I love this awesome game but the ending is boring"></textarea>
+        <div class="flex gap-2 flex-wrap" id="tokenView"></div>
+        <div class="mt-3">
+          <div class="grad-bar w-full relative">
+            <div id="thumb" class="grad-thumb absolute -left-1 -top-1 transition-all"></div>
+          </div>
+          <div class="mt-2 text-sm flex justify-between">
+            <span class="text-red-600 font-semibold">Negative</span>
+            <span id="lexResult" class="font-bold">Neutral</span>
+            <span class="text-green-600 font-semibold">Positive</span>
+          </div>
+        </div>
+        <details class="mt-2 text-sm text-slate-600">
+          <summary class="font-semibold">What do the colors mean?</summary>
+          <div class="mt-2 flex gap-2 flex-wrap">
+            <span class="token token-pos">happy <span class="tag">+2</span></span>
+            <span class="token token-neg">awful <span class="tag">-3</span></span>
+            <span class="token token-neu">pencil <span class="tag">0</span></span>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEARNER / MINI MODEL -->
+  <section id="learn" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <h3 class="text-2xl sm:text-3xl font-black">3) Build — Teach a Mini‑Model</h3>
+    <p class="mt-2 text-slate-700">Label a few examples. The robot learns word probabilities for three classes: Positive, Negative, Neutral (Naïve Bayes with smoothing). We store your mini‑model in your browser.</p>
+
+    <div class="mt-4 grid lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <h4 class="font-bold">Add a training example</h4>
+        <textarea id="trainText" class="w-full p-3 rounded-xl border mt-2" rows="3" placeholder="e.g., The movie was good but a bit slow"></textarea>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button data-l="pos" class="lbl px-3 py-2 rounded-2xl bg-emerald-100 text-emerald-800 font-semibold">👍 Positive</button>
+          <button data-l="neg" class="lbl px-3 py-2 rounded-2xl bg-rose-100 text-rose-800 font-semibold">👎 Negative</button>
+          <button data-l="neu" class="lbl px-3 py-2 rounded-2xl bg-indigo-100 text-indigo-800 font-semibold">😐 Neutral</button>
+          <button id="clearModel" class="px-3 py-2 rounded-2xl border font-semibold">Reset model</button>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Tip: Add 6–10 examples across all three feelings for best results.</p>
+
+        <div class="mt-4">
+          <h5 class="font-semibold">Your training set</h5>
+          <ul id="trainList" class="mt-2 space-y-2 text-sm"></ul>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <h4 class="font-bold">Test your model</h4>
+        <textarea id="testText" class="w-full p-3 rounded-xl border mt-2" rows="3" placeholder="Type a sentence to predict..."></textarea>
+        <button id="predictBtn" class="mt-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-2xl font-semibold">Predict ▶</button>
+        <div id="predOut" class="mt-3 text-lg font-bold"></div>
+        <div id="probOut" class="mt-1 text-sm text-slate-600"></div>
+        <div id="whyOut" class="mt-3 text-sm"></div>
+
+        <div class="mt-4 grid grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-2xl border">
+            <div class="text-xs text-slate-500">Positive tokens</div>
+            <div id="statPos" class="text-2xl font-black">0</div>
+          </div>
+          <div class="p-3 rounded-2xl border">
+            <div class="text-xs text-slate-500">Negative tokens</div>
+            <div id="statNeg" class="text-2xl font-black">0</div>
+          </div>
+          <div class="p-3 rounded-2xl border">
+            <div class="text-xs text-slate-500">Neutral tokens</div>
+            <div id="statNeu" class="text-2xl font-black">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <h3 class="text-2xl sm:text-3xl font-black">4) Quiz — Help Sunny Beat Moody</h3>
+    <p class="mt-2 text-slate-700">Pick the correct sentiment. Win 4/5 to earn the badge!</p>
+
+    <div id="quizBox" class="mt-4 bg-white border border-slate-200 rounded-3xl p-5 shadow-sm"></div>
+    <div id="badgeBox" class="mt-4"></div>
+  </section>
+
+  <!-- PLAYGROUND -->
+  <section id="play" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <h3 class="text-2xl sm:text-3xl font-black">5) Playground</h3>
+    <p class="mt-2 text-slate-700">Switch between approaches and experiment freely.</p>
+
+    <div class="mt-4 bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="text-sm">Approach:</label>
+        <select id="mode" class="border rounded-xl px-3 py-2">
+          <option value="lexicon">Lexicon</option>
+          <option value="model">My Learner</option>
+        </select>
+      </div>
+      <textarea id="playText" class="w-full p-3 rounded-xl border mt-3" rows="3" placeholder="Try anything you like…"></textarea>
+      <div class="mt-2 flex gap-2">
+        <button id="playBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-2xl font-semibold">Analyze</button>
+        <button id="sampleBtn" class="px-4 py-2 rounded-2xl border font-semibold">Random sample</button>
+      </div>
+      <div id="playOut" class="mt-3 text-lg font-bold"></div>
+      <div id="playWhy" class="mt-1 text-sm text-slate-600"></div>
+    </div>
+  </section>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-sm text-slate-600">
+    <hr class="mb-4"/>
+    <p>Made for learning. All data stays in your browser. 🧠</p>
+  </footer>
+
+  <script>
+    // ------------------------------
+    // Helpers: tokenization & stopwords
+    // ------------------------------
+    const STOP = new Set([
+      'a','an','the','and','or','but','if','then','this','that','those','these','is','am','are','was','were','be','been','being','to','of','in','on','at','for','with','as','by','it','its','i','you','he','she','we','they','my','your','our','their','me','him','her','them','so','very','really','just','not','no','do','does','did','have','has','had','will','would','can','could','should','from','about','up','down'
+    ]);
+    function tokenize(text){
+      return (text.toLowerCase().match(/[a-z']+/g) || [])
+        .filter(w => w && !STOP.has(w));
+    }
+
+    // ------------------------------
+    // Small kid-friendly sentiment lexicon (scores roughly -3..+3)
+    // ------------------------------
+    const LEXICON = {
+      'love':3,'awesome':3,'fantastic':3,'amazing':3,'congrats':3,'great':3,'best':3,
+      'good':2,'happy':2,'fun':2,'cool':2,'brave':2,'proud':2,'sweet':2,'yummy':2,'smile':2,'win':2,'thanks':2,'thank':2,'wow':1,'like':1,'silly':1,
+      'boring':-1,'sorry':-1,'meh':-1,'slow':-1,
+      'bad':-2,'sad':-2,'angry':-2,'rude':-2,'lose':-2,'cry':-2,'fear':-2,'gross':-2,'nasty':-2,'mean':-2,'annoying':-2,
+      'terrible':-3,'awful':-3,'worst':-3,'hate':-3
+    };
+    function scoreLexicon(tokens){
+      let s = 0; const detail = [];
+      tokens.forEach(t => { const v = LEXICON[t] || 0; s += v; detail.push([t,v]); });
+      let label = 'Neutral';
+      if (s > 1) label = 'Positive'; else if (s < -1) label = 'Negative';
+      const pos = detail.filter(d=>d[1]>0).length;
+      const neg = detail.filter(d=>d[1]<0).length;
+      const neu = detail.filter(d=>d[1]===0).length;
+      return {score:s, label, detail, counts:{pos,neg,neu}};
+    }
+
+    // ------------------------------
+    // Naïve Bayes mini-model (3 classes)
+    // ------------------------------
+    const CLS = ['pos','neg','neu'];
+    let model = loadModel() || {
+      vocab: {}, // token -> {pos:c,neg:c,neu:c}
+      totals: {pos:0,neg:0,neu:0}, // total token counts per class
+      docs: {pos:0,neg:0,neu:0},   // doc counts per class
+      history: [] // [{text,label,tokens}]
+    };
+    function saveModel(){ localStorage.setItem('viz_kids_nb_v1', JSON.stringify(model)); }
+    function loadModel(){ try { return JSON.parse(localStorage.getItem('viz_kids_nb_v1')); } catch(e){ return null; } }
+    function clearModel(){ model = {vocab:{},totals:{pos:0,neg:0,neu:0},docs:{pos:0,neg:0,neu:0},history:[]}; saveModel(); renderTraining(); }
+
+    function addExample(text,label){
+      const tokens = tokenize(text);
+      if(tokens.length===0) return;
+      model.docs[label]++;
+      tokens.forEach(tok => {
+        model.vocab[tok] ||= {pos:0,neg:0,neu:0};
+        model.vocab[tok][label]++;
+        model.totals[label]++;
+      });
+      model.history.push({text,label,tokens});
+      saveModel();
+      renderTraining();
+    }
+
+    function predictNB(text){
+      const tokens = tokenize(text);
+      const V = Object.keys(model.vocab).length || 1;
+      const totals = model.totals; const docs = model.docs;
+      const totalDocs = CLS.reduce((a,c)=>a+docs[c],0) || 1;
+
+      const logPost = {};
+      CLS.forEach(c => {
+        const prior = Math.log((docs[c]+1)/(totalDocs+CLS.length));
+        let ll = 0;
+        tokens.forEach(tok => {
+          const counts = model.vocab[tok] || {pos:0,neg:0,neu:0};
+          const num = counts[c] + 1; // Laplace smoothing
+          const den = totals[c] + V;
+          ll += Math.log(num/den);
+        });
+        logPost[c] = prior + ll;
+      });
+      // Convert log-posteriors to probs via softmax
+      const m = Math.max(...Object.values(logPost));
+      const exps = CLS.map(c => Math.exp(logPost[c]-m));
+      const Z = exps.reduce((a,b)=>a+b,0);
+      const probs = {pos:exps[0]/Z,neg:exps[1]/Z,neu:exps[2]/Z};
+      // pick max
+      let best = 'neu'; let bestVal = -Infinity;
+      CLS.forEach(c => { if (logPost[c] > bestVal){ bestVal = logPost[c]; best = c; } });
+      return {label:best, probs, tokens};
+    }
+
+    // Explain by listing top tokens that push toward the prediction
+    function explainNB(tokens, label){
+      const V = Object.keys(model.vocab).length || 1;
+      const den = model.totals[label] + V;
+      const scored = tokens.map(tok => {
+        const counts = model.vocab[tok] || {pos:0,neg:0,neu:0};
+        const num = counts[label] + 1;
+        const w = Math.log(num/den);
+        return {tok, w};
+      }).sort((a,b)=>b.w-a.w).slice(0,6);
+      return scored;
+    }
+
+    // ------------------------------
+    // UI Wiring — Lexicon Demo
+    // ------------------------------
+    const lexInput = document.getElementById('lexInput');
+    const tokenView = document.getElementById('tokenView');
+    const thumb = document.getElementById('thumb');
+    const lexResult = document.getElementById('lexResult');
+    const statPos = document.getElementById('statPos');
+    const statNeg = document.getElementById('statNeg');
+    const statNeu = document.getElementById('statNeu');
+
+    function renderLex(){
+      const text = lexInput.value.trim();
+      const tokens = tokenize(text);
+      const {score,label,detail,counts} = scoreLexicon(tokens);
+      tokenView.innerHTML = detail.map(([t,v])=>{
+        let cls = 'token-neu'; let sign = '';
+        if (v>0) { cls='token-pos'; sign = '+'; }
+        if (v<0) { cls='token-neg'; }
+        return `<span class="token ${cls}">${t} <span class="tag">${sign}${v}</span></span>`;
+      }).join('');
+      // Map score [-8..+8] roughly to 0..100
+      const pos = Math.max(0, Math.min(100, Math.round(((score+8)/16)*100)));
+      thumb.style.left = `calc(${pos}% - 10px)`;
+      lexResult.textContent = `${label} (score ${score})`;
+      statPos.textContent = counts.pos; statNeg.textContent = counts.neg; statNeu.textContent = counts.neu;
+    }
+    lexInput.addEventListener('input', renderLex);
+    // Seed a default example
+    lexInput.value = 'I love this awesome game but the ending is boring';
+    renderLex();
+
+    // ------------------------------
+    // UI Wiring — Training & Prediction
+    // ------------------------------
+    const trainList = document.getElementById('trainList');
+    const trainText = document.getElementById('trainText');
+    const clearModelBtn = document.getElementById('clearModel');
+    const testText = document.getElementById('testText');
+    const predictBtn = document.getElementById('predictBtn');
+    const predOut = document.getElementById('predOut');
+    const probOut = document.getElementById('probOut');
+    const whyOut = document.getElementById('whyOut');
+
+    function renderTraining(){
+      trainList.innerHTML = model.history.slice(-10).reverse().map(h=>{
+        const color = h.label==='pos'?'text-emerald-700':(h.label==='neg'?'text-rose-700':'text-indigo-700');
+        const labelTxt = h.label==='pos'?'Positive':(h.label==='neg'?'Negative':'Neutral');
+        return `<li class="p-2 rounded-xl border flex justify-between items-start gap-3">
+          <div class="flex-1">${h.text.replace(/[<>]/g,'')}</div>
+          <span class="px-2 py-1 rounded-lg text-xs ${color} bg-slate-100 font-semibold">${labelTxt}</span>
+        </li>`;
+      }).join('');
+    }
+
+    document.querySelectorAll('.lbl').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const label = btn.getAttribute('data-l');
+        const txt = trainText.value.trim();
+        if(!txt) return;
+        addExample(txt,label);
+        trainText.value = '';
+      });
+    });
+    clearModelBtn.addEventListener('click', () => { if(confirm('Clear your trained model?')) clearModel(); });
+
+    predictBtn.addEventListener('click', () => {
+      const txt = testText.value.trim();
+      if(!txt) return;
+      const {label, probs, tokens} = predictNB(txt);
+      const name = label==='pos'?'Positive':(label==='neg'?'Negative':'Neutral');
+      const color = label==='pos'?'text-emerald-700':(label==='neg'?'text-rose-700':'text-indigo-700');
+      predOut.innerHTML = `<span class="${color}">Prediction: ${name}</span>`;
+      probOut.textContent = `P(pos)=${probs.pos.toFixed(2)}  •  P(neg)=${probs.neg.toFixed(2)}  •  P(neu)=${probs.neu.toFixed(2)}`;
+      const ex = explainNB(tokens,label).map(e=>`<span class="token token-neu">${e.tok}<span class="tag">w=${e.w.toFixed(2)}</span></span>`).join(' ');
+      whyOut.innerHTML = tokens.length?`Top token clues: ${ex}`:'(no word clues)';
+    });
+
+    renderTraining();
+
+    // ------------------------------
+    // Quiz
+    // ------------------------------
+    const QUIZ = [
+      {q:"I am so proud of you!", a:'pos'},
+      {q:"The sandwich was okay, nothing special", a:'neu'},
+      {q:"This is the worst level ever", a:'neg'},
+      {q:"The puppy is cute and playful", a:'pos'},
+      {q:"I waited forever. Ugh.", a:'neg'}
+    ];
+    let qi = 0, score = 0;
+    const quizBox = document.getElementById('quizBox');
+    const badgeBox = document.getElementById('badgeBox');
+
+    function renderQuiz(){
+      if(qi >= QUIZ.length){
+        const win = score >= 4;
+        quizBox.innerHTML = `<div class='p-4 rounded-2xl bg-slate-50 border'>You scored <b>${score}</b> / ${QUIZ.length}</div>`;
+        badgeBox.innerHTML = win ? `<div class='mt-3 p-4 rounded-2xl border bg-amber-50 text-amber-900 flex items-center gap-3'>🏅 <b>Junior Sentiment Scientist</b> badge unlocked!</div>` : `<div class='mt-3 p-4 rounded-2xl border bg-slate-50'>Try again to earn the badge (need 4/5).</div>`;
+        return;
+      }
+      const item = QUIZ[qi];
+      quizBox.innerHTML = `
+        <div class="text-lg font-semibold">${qi+1}. ${item.q}</div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button class="qbtn px-3 py-2 rounded-2xl bg-emerald-100 text-emerald-800 font-semibold" data-a="pos">👍 Positive</button>
+          <button class="qbtn px-3 py-2 rounded-2xl bg-rose-100 text-rose-800 font-semibold" data-a="neg">👎 Negative</button>
+          <button class="qbtn px-3 py-2 rounded-2xl bg-indigo-100 text-indigo-800 font-semibold" data-a="neu">😐 Neutral</button>
+        </div>`;
+      document.querySelectorAll('.qbtn').forEach(b=>{
+        b.addEventListener('click',()=>{
+          const ans = b.getAttribute('data-a');
+          const ok = ans === item.a;
+          if(ok) score++;
+          const msg = ok?`✅ Correct!`:`❌ Oops! Correct answer: ${item.a==='pos'?'Positive':item.a==='neg'?'Negative':'Neutral'}`;
+          quizBox.insertAdjacentHTML('beforeend',`<div class='mt-3 text-sm ${ok?'text-emerald-700':'text-rose-700'}'>${msg}</div>`);
+          setTimeout(()=>{ qi++; renderQuiz(); }, 700);
+        });
+      });
+    }
+    renderQuiz();
+
+    // ------------------------------
+    // Playground
+    // ------------------------------
+    const modeSel = document.getElementById('mode');
+    const playText = document.getElementById('playText');
+    const playBtn = document.getElementById('playBtn');
+    const playOut = document.getElementById('playOut');
+    const playWhy = document.getElementById('playWhy');
+    const sampleBtn = document.getElementById('sampleBtn');
+
+    const SAMPLES = [
+      'Our class trip was amazing and the food was yummy!',
+      'I lost my pencil and that was annoying',
+      'The weather is fine today',
+      'Great job on your project!',
+      'This game level is awful and boring'
+    ];
+
+    sampleBtn.addEventListener('click', () => {
+      const s = SAMPLES[Math.floor(Math.random()*SAMPLES.length)];
+      playText.value = s;
+    });
+
+    playBtn.addEventListener('click', () => {
+      const txt = playText.value.trim(); if(!txt) return;
+      if(modeSel.value === 'lexicon'){
+        const {score,label,detail} = scoreLexicon(tokenize(txt));
+        playOut.textContent = `${label} (score ${score})`;
+        playWhy.innerHTML = detail.map(([t,v])=>{
+          let cls = v>0?'token-pos':(v<0?'token-neg':'token-neu');
+          const sign = v>0?'+':'';
+          return `<span class='token ${cls}'>${t}<span class='tag'>${sign}${v}</span></span>`;
+        }).join(' ');
+      } else {
+        const {label, probs, tokens} = predictNB(txt);
+        const name = label==='pos'?'Positive':(label==='neg'?'Negative':'Neutral');
+        playOut.textContent = `${name} (Ppos=${probs.pos.toFixed(2)}, Pneg=${probs.neg.toFixed(2)}, Pneu=${probs.neu.toFixed(2)})`;
+        playWhy.innerHTML = explainNB(tokens,label).map(e=>`<span class='token token-neu'>${e.tok}<span class='tag'>w=${e.w.toFixed(2)}</span></span>`).join(' ');
+      }
+    });
+
+    // Smooth scroll start
+    document.getElementById('startBtn').addEventListener('click',()=>{
+      document.getElementById('story').scrollIntoView({behavior:'smooth'});
+    });
+  </script>
+</body>
+</html>
